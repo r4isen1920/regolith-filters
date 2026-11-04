@@ -21,7 +21,7 @@ Install with: `regolith install meta_gen` or add the entry to your `filterDefini
 ```json
 "meta_gen": {
   "url": "github.com/r4isen1920/regolith-filters",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }
 ```
 
@@ -71,6 +71,11 @@ Whether to sync the manifest version from the latest git tag. When enabled, the 
 Defaults to `false`.
 
 ## Changelog
+
+### 1.3.0
+
+- Git tags with a suffix (e.g. `1.0.0-beta`, `v1.0.0_rc1`) are now accepted by `syncVersionFromTag`; only the `major.minor.patch` part is used
+- Renamed `readme.md` to `META_GEN.md`; added `filterDefinitions` install example
 
 ### 1.2.0
 
