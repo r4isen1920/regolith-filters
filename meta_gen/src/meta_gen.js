@@ -68,6 +68,22 @@ function parseSemverTag(tag) {
 	return [parseInt(match[1]), parseInt(match[2]), parseInt(match[3])];
 }
 
+function normalizeManifestVersion(value, manifestPath, fieldName) {
+	if (value === null || value === undefined) return value;
+	if (Array.isArray(value) && value.every(Number.isFinite)) return value;
+
+	const semverRegex =
+		/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+	if (typeof value === "string" && semverRegex.test(value)) {
+		const version = parseSemverTag(value.split(/[-+]/, 1)[0]);
+		if (version && version.every(Number.isSafeInteger)) return version;
+	}
+
+	throw new Error(
+		`Invalid ${fieldName} in ${manifestPath}: expected a number array or semantic version string.`,
+	);
+}
+
 // Helper function to get git information
 function getGitInfo() {
 	const gitInfo = {
@@ -157,35 +173,43 @@ if (fs.existsSync(rpManifestPath)) {
 // Get git information
 const gitInfo = getGitInfo();
 
+const parsedVersion = settings.syncVersionFromTag
+	? parseSemverTag(gitInfo.tag)
+	: null;
+
+for (const pack of Object.values(manifestData)) {
+	pack.version =
+		parsedVersion ??
+		normalizeManifestVersion(pack.version, pack.path, "header.version");
+	pack.min_engine_version = normalizeManifestVersion(
+		pack.min_engine_version,
+		pack.path,
+		"header.min_engine_version",
+	);
+}
+
 // Sync version from git tag if enabled and tag is valid
-if (settings.syncVersionFromTag && gitInfo.tag) {
-	const parsedVersion = parseSemverTag(gitInfo.tag);
-	if (parsedVersion) {
-		// Update in-memory version data
-		manifestData.bp.version = parsedVersion;
-		manifestData.rp.version = parsedVersion;
+if (parsedVersion) {
+	// Resolve cross-pack UUIDs for dependency updates
+	const bpUuid = manifestData.bp.manifest?.header?.uuid || null;
+	const rpUuid = manifestData.rp.manifest?.header?.uuid || null;
 
-		// Resolve cross-pack UUIDs for dependency updates
-		const bpUuid = manifestData.bp.manifest?.header?.uuid || null;
-		const rpUuid = manifestData.rp.manifest?.header?.uuid || null;
+	// Write back to BP manifest file
+	if (manifestData.bp.manifest && manifestData.bp.path) {
+		updateManifestVersions(manifestData.bp.manifest, parsedVersion, rpUuid);
+		const bpContent = JSON.stringify(manifestData.bp.manifest, null, "\t");
+		fs.writeFileSync(manifestData.bp.path, bpContent, "utf8");
+		mirrorToTmp(manifestData.bp.path, bpContent);
+		console.log(`Updated BP manifest version to ${parsedVersion.join(".")}`);
+	}
 
-		// Write back to BP manifest file
-		if (manifestData.bp.manifest && manifestData.bp.path) {
-			updateManifestVersions(manifestData.bp.manifest, parsedVersion, rpUuid);
-			const bpContent = JSON.stringify(manifestData.bp.manifest, null, "\t");
-			fs.writeFileSync(manifestData.bp.path, bpContent, "utf8");
-			mirrorToTmp(manifestData.bp.path, bpContent);
-			console.log(`Updated BP manifest version to ${parsedVersion.join(".")}`);
-		}
-
-		// Write back to RP manifest file
-		if (manifestData.rp.manifest && manifestData.rp.path) {
-			updateManifestVersions(manifestData.rp.manifest, parsedVersion, bpUuid);
-			const rpContent = JSON.stringify(manifestData.rp.manifest, null, "\t");
-			fs.writeFileSync(manifestData.rp.path, rpContent, "utf8");
-			mirrorToTmp(manifestData.rp.path, rpContent);
-			console.log(`Updated RP manifest version to ${parsedVersion.join(".")}`);
-		}
+	// Write back to RP manifest file
+	if (manifestData.rp.manifest && manifestData.rp.path) {
+		updateManifestVersions(manifestData.rp.manifest, parsedVersion, bpUuid);
+		const rpContent = JSON.stringify(manifestData.rp.manifest, null, "\t");
+		fs.writeFileSync(manifestData.rp.path, rpContent, "utf8");
+		mirrorToTmp(manifestData.rp.path, rpContent);
+		console.log(`Updated RP manifest version to ${parsedVersion.join(".")}`);
 	}
 }
 
@@ -193,7 +217,7 @@ if (settings.syncVersionFromTag && gitInfo.tag) {
 function formatValue(value) {
 	if (value === null || value === undefined) return "undefined";
 	if (Array.isArray(value)) return `[${value.join(", ")}]`;
-	if (typeof value === "string") return `"${value}"`;
+	if (typeof value === "string") return JSON.stringify(value);
 	return String(value);
 }
 
@@ -223,7 +247,9 @@ function mirrorToTmp(filePath, fileContent) {
 }
 
 // Helper function to update all versions in a manifest (header, modules, dependencies)
-function updateManifestVersions(manifest, newVersion, crossPackUuid) {
+function updateManifestVersions(manifest, version, crossPackUuid) {
+	const newVersion = manifest.format_version === 3 ? version.join(".") : version;
+
 	// Update header version
 	manifest.header.version = newVersion;
 

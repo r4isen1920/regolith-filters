@@ -11,7 +11,7 @@
     "syncVersionFromTag": {
       "type": "boolean",
       "default": false,
-      "description": "Whether to sync the manifest version from the latest git tag. The tag must follow semver format (v1.0.0 or 1.0.0). When enabled, both BP and RP manifest.json files will be updated with the tag version. Defaults to false."
+      "description": "Whether to sync the manifest version from the latest git tag. The tag must follow semver format (v1.0.0 or 1.0.0). When enabled, both BP and RP manifest.json files will be updated with the tag version, using strings for format version 3 and number arrays for format version 2. Generated manifest version fields use number arrays when present. Defaults to false."
     }
   }
 }

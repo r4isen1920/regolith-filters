@@ -41,7 +41,7 @@ The purpose of this pack is to ensure that the intended recipient has the correc
 import Meta from "./Meta.ts";
 
 console.warn(
-  `Scripts loaded! v${Meta.manifest.bp.version}, commit ID: ${Meta.github.commit}`,
+  `Scripts loaded! v${Meta.manifest.bp.version?.join(".")}, commit ID: ${Meta.github.commit}`,
 );
 ```
 
@@ -63,14 +63,20 @@ The output file to write the generated `.ts` file to. Defaults to `Meta.ts`.
 Whether to sync the manifest version from the latest git tag. When enabled, the filter will:
 
 1. Read the latest git tag
-2. Validate it follows semver format (`v1.0.0` or `1.0.0`)
-3. If valid, update both `manifest.bp.version` and `manifest.rp.version` to match the tag version
-4. Write the updated versions back to both BP and RP `manifest.json` files
+2. Validate it follows semver format (`v1.0.0` or `1.0.0`); a `-`, `_`, or `.` suffix is accepted but omitted from the synced version
+3. If valid, update the header, module, and cross-pack dependency versions in each manifest
+4. Write the updated versions to both BP and RP `manifest.json` files, using strings for format version 3 and arrays for format version 2; the generated manifest versions use arrays
 5. If invalid or no tag exists, the git tag is ignored and manifest versions remain as-is
+
+The `min_engine_version` and unrelated dependencies are not changed.
 
 Defaults to `false`.
 
 ## Changelog
+
+### 1.4.0
+
+- Add support for manifest format version 3
 
 ### 1.3.0
 
