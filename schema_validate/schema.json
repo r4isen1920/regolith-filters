@@ -1,0 +1,42 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema",
+	"$id": "schema_validate",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"failOnError": {
+			"type": "boolean",
+			"default": false,
+			"description": "Fail the Regolith build when any error-level diagnostic is reported."
+		},
+		"updateIntervalHours": {
+			"type": "number",
+			"minimum": 0,
+			"default": 24,
+			"description": "Hours between checks for upstream schema updates. 0 checks on every run."
+		},
+		"assertions": {
+			"type": "object",
+			"additionalProperties": false,
+			"description": "Each assertion accepts error, warn, or ignore.",
+			"properties": {
+				"validationErrors": {
+					"$ref": "#/definitions/severity",
+					"default": "error",
+					"description": "JSON syntax and schema validation failures, and missing manifests."
+				},
+				"unsupportedFiles": {
+					"$ref": "#/definitions/severity",
+					"default": "warn",
+					"description": "JSON files without a known BP/RP schema association."
+				}
+			}
+		}
+	},
+	"definitions": {
+		"severity": {
+			"type": "string",
+			"enum": ["error", "warn", "ignore"]
+		}
+	}
+}

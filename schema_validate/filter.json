@@ -1,0 +1,11 @@
+{
+	"description": "Validates Bedrock BP/RP JSON against auto-updated Blockception schemas.",
+	"filters": [
+		{
+			"runWith": "nodejs",
+			"script": "./src/schema_validate.js",
+			"requirements": ".",
+			"name": "Validate Bedrock schemas"
+		}
+	]
+}

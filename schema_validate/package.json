@@ -1,0 +1,14 @@
+{
+	"name": "regolith-schema-validate",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Minecraft Bedrock schema validation using auto-updated Blockception schemas.",
+	"license": "MIT",
+	"engines": {
+		"node": ">=18"
+	},
+	"dependencies": {
+		"jsonc-parser": "3.3.1",
+		"vscode-json-languageservice": "5.7.2"
+	}
+}
